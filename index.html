@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WeChat Style AI Chat</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --wechat-green: #07c160;
+      --wechat-dark: #101418;
+      --page: #dfe3e8;
+      --panel: rgba(255, 255, 255, 0.88);
+      --line: rgba(20, 28, 38, 0.1);
+      --text: #1f2937;
+      --muted: #6b7280;
+      --bubble-ai: #ffffff;
+      --shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(7, 193, 96, 0.22), transparent 32%),
+        radial-gradient(circle at 88% 18%, rgba(59, 130, 246, 0.2), transparent 30%),
+        linear-gradient(135deg, #eef2f5, #cfd7df 55%, #e8edf2);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .phone {
+      width: min(100%, 430px);
+      height: min(860px, calc(100vh - 48px));
+      min-height: 620px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      overflow: hidden;
+      border-radius: 34px;
+      background: var(--page);
+      box-shadow: var(--shadow);
+      border: 10px solid #111827;
+      position: relative;
+    }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 22px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(245, 247, 249, 0.88);
+      backdrop-filter: blur(18px);
+    }
+
+    .signal { display: flex; gap: 4px; align-items: end; }
+    .signal span { width: 4px; border-radius: 999px; background: #111827; }
+    .signal span:nth-child(1) { height: 6px; }
+    .signal span:nth-child(2) { height: 9px; }
+    .signal span:nth-child(3) { height: 12px; }
+
+    header {
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(245, 247, 249, 0.82);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+    }
+
+    .icon-button {
+      height: 38px;
+      border: 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.58);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .title { text-align: center; line-height: 1.2; }
+    .title strong { display: block; font-size: 17px; }
+    .title span { font-size: 12px; color: var(--muted); }
+
+    main {
+      overflow-y: auto;
+      padding: 20px 14px 16px;
+      scroll-behavior: smooth;
+    }
+
+    .date-chip {
+      width: fit-content;
+      margin: 0 auto 18px;
+      padding: 5px 12px;
+      color: #fff;
+      background: rgba(101, 116, 139, 0.55);
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .message {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0;
+      align-items: flex-start;
+      animation: rise 0.22s ease-out;
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .user .avatar { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+    .bubble {
+      max-width: 76%;
+      padding: 11px 13px;
+      border-radius: 6px 18px 18px 18px;
+      background: var(--bubble-ai);
+      line-height: 1.55;
+      font-size: 15px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: var(--wechat-green);
+      color: white;
+      border-radius: 18px 6px 18px 18px;
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 42px;
+    }
+
+    .typing i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      animation: blink 1s infinite ease-in-out;
+    }
+    .typing i:nth-child(2) { animation-delay: 0.15s; }
+    .typing i:nth-child(3) { animation-delay: 0.3s; }
+
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 12px 8px;
+      background: rgba(245, 247, 249, 0.72);
+      border-top: 1px solid var(--line);
+    }
+
+    .quick-actions button {
+      flex: 0 0 auto;
+      border: 1px solid rgba(7, 193, 96, 0.25);
+      color: #047857;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 38px 1fr 66px;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px 16px;
+      background: rgba(245, 247, 249, 0.95);
+      border-top: 1px solid var(--line);
+    }
+
+    input {
+      width: 100%;
+      border: 0;
+      outline: none;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-size: 15px;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+    }
+
+    .send {
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 0;
+      color: #fff;
+      background: var(--wechat-green);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(7, 193, 96, 0.25);
+    }
+
+    .send:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border: 0;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="phone" aria-label="AI 聊天系统">
+    <div class="status">
+      <span id="time">09:41</span>
+      <span class="signal" aria-label="信号"><span></span><span></span><span></span></span>
+    </div>
+
+    <header>
+      <button class="icon-button" aria-label="返回">‹</button>
+      <div class="title">
+        <strong>灵犀 AI 助手</strong>
+        <span id="statusText">在线 · 正在学习你的表达</span>
+      </div>
+      <button class="icon-button" aria-label="更多">⋯</button>
+    </header>
+
+    <main id="chat" aria-live="polite">
+      <div class="date-chip">今天</div>
+    </main>
+
+    <div class="quick-actions" aria-label="快捷提问">
+      <button type="button">帮我写一段文案</button>
+      <button type="button">分析一下我的想法</button>
+      <button type="button">给我一个高级方案</button>
+      <button type="button">把这句话润色</button>
+    </div>
+
+    <form id="chatForm">
+      <button class="icon-button" type="button" aria-label="语音">⌕</button>
+      <input id="messageInput" autocomplete="off" placeholder="输入消息，AI 会读取并智能回复…" />
+      <button class="send" id="sendButton" type="submit">发送</button>
+    </form>
+  </section>
+
+  <script>
+    const chat = document.querySelector('#chat');
+    const form = document.querySelector('#chatForm');
+    const input = document.querySelector('#messageInput');
+    const sendButton = document.querySelector('#sendButton');
+    const statusText = document.querySelector('#statusText');
+    const time = document.querySelector('#time');
+    const quickActions = document.querySelectorAll('.quick-actions button');
+
+    const conversation = [];
+
+    function updateClock() {
+      time.textContent = new Intl.DateTimeFormat('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(new Date());
+    }
+
+    function addMessage(role, text, typing = false) {
+      const row = document.createElement('div');
+      row.className = `message ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? '我' : 'AI';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      if (typing) {
+        bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+      } else {
+        bubble.textContent = text;
+      }
+
+      row.append(avatar, bubble);
+      chat.appendChild(row);
+      chat.scrollTop = chat.scrollHeight;
+      return { row, bubble };
+    }
+
+    function analyzeIntent(text) {
+      const lower = text.toLowerCase();
+      if (/代码|网站|网页|html|css|javascript|js|程序/.test(lower)) return 'code';
+      if (/文案|标题|宣传|营销|介绍/.test(lower)) return 'copy';
+      if (/方案|计划|步骤|怎么做|如何/.test(lower)) return 'plan';
+      if (/心情|难过|焦虑|压力|开心/.test(lower)) return 'emotion';
+      if (/总结|提炼|归纳|分析/.test(lower)) return 'analysis';
+      return 'general';
+    }
+
+    function buildAIReply(userText) {
+      const intent = analyzeIntent(userText);
+      const trimmed = userText.trim();
+      const memory = conversation.slice(-4).map(item => `${item.role === 'user' ? '你' : 'AI'}：${item.text}`).join('\n');
+
+      const replies = {
+        code: `我已读取到你的需求：“${trimmed}”。\n\n高级实现建议：\n1. 先明确页面结构、交互状态和数据流。\n2. 用组件化思路拆分输入区、消息列表、AI 回复模块。\n3. 如果要接入真正的大模型，可以把当前前端的 buildAIReply() 换成后端 API 请求，并保存上下文。\n\n基于最近对话，我会优先给你可落地、可扩展的代码方案。`,
+        copy: `我理解你想要更有质感的表达。围绕“${trimmed}”，可以这样升级：\n\n核心卖点：直接、智能、有记忆感。\n高级文案：让每一次输入，都被认真理解；让每一次回复，都更接近你的真实需求。\n\n如果你愿意，我还能继续生成 3 个不同风格版本。`,
+        plan: `收到，我会把“${trimmed}”拆成一个清晰方案：\n\n第一步：确定目标和限制条件。\n第二步：拆成 3-5 个可执行动作。\n第三步：每完成一步都复盘效果。\n第四步：根据反馈迭代优化。\n\n我也会结合上下文来避免重复建议。`,
+        emotion: `我读到了你消息里的情绪信号：“${trimmed}”。\n\n先别急着否定自己。你可以先把问题拆小：现在最困扰你的是什么？是结果、时间、别人评价，还是不知道下一步？\n\n我会用更温和但清晰的方式陪你分析。`,
+        analysis: `我来分析你这句话：“${trimmed}”。\n\n表层信息：你希望获得更清楚的判断。\n深层需求：你可能需要结构化、重点和下一步建议。\n我的建议：先锁定核心问题，再区分事实、判断和行动。`,
+        general: `我已读取你的消息：“${trimmed}”。\n\n这是一个本地模拟的高级 AI 聊天系统：它会根据关键词判断意图、参考最近上下文，并给出更贴合的回复。\n\n最近上下文摘要：\n${memory || '这是我们的第一轮对话。'}\n\n你可以继续追问，我会根据你的表达继续调整回复方向。`
+      };
+
+      return replies[intent];
+    }
+
+    async function handleSend(text) {
+      const value = text.trim();
+      if (!value) return;
+
+      conversation.push({ role: 'user', text: value });
+      addMessage('user', value);
+      input.value = '';
+      sendButton.disabled = true;
+      statusText.textContent = 'AI 正在读取你的消息…';
+
+      const typingMessage = addMessage('ai', '', true);
+      await new Promise(resolve => setTimeout(resolve, 650 + Math.min(value.length * 18, 900)));
+
+      const reply = buildAIReply(value);
+      conversation.push({ role: 'ai', text: reply });
+      typingMessage.bubble.textContent = reply;
+      statusText.textContent = '在线 · 已结合上下文回复';
+      sendButton.disabled = false;
+      input.focus();
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      handleSend(input.value);
+    });
+
+    quickActions.forEach(button => {
+      button.addEventListener('click', () => {
+        input.value = button.textContent;
+        handleSend(input.value);
+      });
+    });
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    addMessage('ai', '你好，我是灵犀 AI。你可以像微信聊天一样发消息，我会读取你的内容、判断需求，并结合最近对话给你更高级的回复。');
+  </script>
+</body>
+</html>
